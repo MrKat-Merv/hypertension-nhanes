@@ -353,3 +353,21 @@ write.csv(category_counts,  "output/bp_category_counts.csv",        row.names = 
 write.csv(low_bp,           "output/low_bp_check.csv",              row.names = FALSE)
 write.csv(as.data.frame(multi_cm), "output/multiclass_confusion_matrix.csv", row.names = FALSE)
 write.csv(multi_or,         "output/multiclass_odds_ratios.csv",    row.names = FALSE)
+
+# New: who is in each activity group, recall per category, and the headline numbers
+write.csv(activity_profile, "output/activity_profile.csv", row.names = FALSE)
+
+write.csv(data.frame(group  = names(recall_by_class),
+                     recall = as.numeric(recall_by_class)),
+          "output/multiclass_recall.csv", row.names = FALSE)
+
+write.csv(data.frame(
+  cor_age_activity      = cor_age_activity,
+  interaction_chisq     = interaction_test$Deviance[2],
+  interaction_p         = interaction_test$`Pr(>Chi)`[2],
+  three_class_accuracy  = multi_accuracy,
+  three_class_baseline  = multi_baseline,
+  collapsed_to_binary   = multi_as_binary_accuracy,
+  original_binary_model = test_accuracy(m_full)
+), "output/peer_feedback_summary.csv", row.names = FALSE)
+

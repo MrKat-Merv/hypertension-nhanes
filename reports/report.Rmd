@@ -418,6 +418,115 @@ The chart below shows the probability the model gave to people who truly have hi
 
 The two groups overlap heavily. Many people with high blood pressure received low probabilities, and many without it received high ones. The factors in this dataset, mainly age and BMI, shift the odds but cannot separate the two groups cleanly. Real blood pressure depends on many things this survey does not measure, such as diet, salt intake, family history, sleep, stress and medication. This is why we describe the model as a way to study patterns in this sample and not as a screening tool.
 
+
+# Responding to Peer Review
+
+Two reviewers raised issues with the first version of this analysis. This section describes what we did about each one. All of the new code is in `R/05-peer-feedback.R`.
+
+```{r peer-load, include=FALSE}
+peer    <- read.csv("../output/peer_feedback_summary.csv")
+vif_tbl <- read.csv("../output/vif.csv")
+cmp     <- read.csv("../output/sensitivity_model_compare.csv")
+orr     <- read.csv("../output/sensitivity_odds_ratios.csv")
+profile <- read.csv("../output/activity_profile.csv")
+cats    <- read.csv("../output/bp_category_counts.csv")
+lowbp   <- read.csv("../output/low_bp_check.csv")
+recall  <- read.csv("../output/multiclass_recall.csv")
+cm3     <- read.csv("../output/multiclass_confusion_matrix.csv")
+mor     <- read.csv("../output/multiclass_odds_ratios.csv")
+
+get_sens <- function(m, term) orr[startsWith(orr$model, m) & orr$term == term, ]
+get_cm <- function(m) cmp[startsWith(cmp$model, m), ]
+age_of <- function(g) profile$mean_age[profile$activity_level == g]
+get_m  <- function(lvl, term) mor[mor$y.level == lvl & mor$term == term, ]
+rec    <- function(g) recall$recall[recall$group == g]
+n_cat  <- function(g) cats$n[cats$bp_category == g]
+```
+
+## Issue 1: age and physical activity overlap
+
+**The concern.** Logistic regression can struggle when two factors carry overlapping information, which is called **collinearity**. Age and physical activity are related, so the model might not cleanly separate their effects.
+
+**What we did.** We did not simply drop one of them: age is the strongest factor in the project, and activity is one of the factors we set out to study. Instead we first measured how much the two overlap, and then re-fitted the model without each one in turn to see whether our conclusions changed. This is called a **sensitivity analysis**.
+
+**How related are they?**
+
+```{r peer-profile}
+knitr::kable(profile,
+             col.names = c("Activity level", "People", "Average age", "% with high blood pressure"),
+             caption = "Who is in each activity group?")
+```
+
+![Activity level within each age group.](../output/figures/05-activity-by-age.png){width=80%}
+
+The two are related, but only modestly. The rank correlation between age and activity level is `r round(peer$cor_age_activity, 2)` (0 means unrelated, -1 means perfectly opposite). The pattern is not a straight line: people with Low and Moderate activity are about the same age on average (`r age_of("Low")` and `r age_of("Moderate")` years), while the High-activity group is much younger (`r age_of("High")` years).
+
+**Does the overlap damage the model?** The variance inflation factor (VIF) measures how well the other factors can reproduce one factor. A value of 1 means no overlap, and values of about 5 or more are usually worth worrying about.
+
+```{r peer-vif}
+knitr::kable(vif_tbl, col.names = c("Factor", "VIF"))
+```
+
+All three values are close to 1 (`r vif_tbl$vif[1]`, `r vif_tbl$vif[2]` and `r vif_tbl$vif[3]`), so the overlap is mild.
+
+**Do the conclusions change when one factor is removed?**
+
+```{r peer-sens}
+knitr::kable(cmp,
+             col.names = c("Model", "AIC (lower = better fit)", "Test accuracy"),
+             caption = "The same model with and without each factor.")
+knitr::kable(orr,
+             col.names = c("Model", "Factor", "Odds ratio", "Lower 95%", "Upper 95%", "p-value"),
+             caption = "Odds ratios for age and activity in each version.")
+```
+
+![Odds ratios in each version of the model. An empty row means that factor is not in that model.](../output/figures/05-sensitivity-odds-ratios.png){width=80%}
+
+- **Removing activity changed almost nothing.** The odds ratio for age was `r round(get_sens("A", "RIDAGEYR")$estimate, 3)` with activity in the model and `r round(get_sens("B", "RIDAGEYR")$estimate, 3)` without it. Model fit (AIC `r round(get_cm("A")$AIC)` against `r round(get_cm("B")$AIC)`) and test accuracy (`r pct(get_cm("A")$test_accuracy)` against `r pct(get_cm("B")$test_accuracy)`) were nearly identical. Activity was not distorting the effect of age.
+- **Removing age changed the picture for activity a lot.** Without age in the model, high activity looks strongly protective (odds ratio `r round(get_sens("C", "activity_levelHigh")$estimate, 2)`, 95% interval `r round(get_sens("C", "activity_levelHigh")$conf.low, 2)` to `r round(get_sens("C", "activity_levelHigh")$conf.high, 2)`). With age included, it shrinks to `r round(get_sens("A", "activity_levelHigh")$estimate, 2)` (95% interval `r round(get_sens("A", "activity_levelHigh")$conf.low, 2)` to `r round(get_sens("A", "activity_levelHigh")$conf.high, 2)`), which includes 1, meaning no clear effect. The explanation is that the highly active are younger, so ignoring age credits activity with an effect that really belongs to age. This is **confounding**. The model without age is only a diagnostic, and it fits clearly worse (AIC `r round(get_cm("C")$AIC)`, accuracy `r pct(get_cm("C")$test_accuracy)`).
+- **The activity effect does not clearly differ by age.** Letting the effect of activity change with age did not improve the model (p = `r round(peer$interaction_p, 2)`), so using one activity effect for all ages is reasonable.
+
+**What this means.** The reviewers were right that the two factors are related, but in our data the overlap is mild and does not change our conclusions. Our earlier statement that activity shows no clear effect once age is accounted for holds up. It is not an artefact of keeping both in the model. We cannot rule out that activity matters in ways our simple three-level measure does not capture.
+
+## Issue 2: more than two outcome categories
+
+**The concern.** "High vs not High" lumps together people with normal pressure and people with elevated pressure.
+
+**What we did.** We split "not High" into **Normal** and **Elevated**, using the 2017 ACC/AHA categories, and fitted a **multinomial logistic regression**: a version of logistic regression for more than two outcomes. "High" is exactly the label we already used, so the new model is a refinement of the old one and uses the same people, the same training set and the same test set.
+
+```{r peer-cats}
+knitr::kable(cats, col.names = c("Category", "People", "Share (%)"),
+             caption = "Blood pressure categories in the final sample.")
+```
+
+![People in each blood pressure category.](../output/figures/05-bp-categories.png){width=65%}
+
+```{r peer-cm}
+knitr::kable(cm3, col.names = c("Predicted", "Actual", "People"),
+             caption = "Three-category predictions against reality on the test set.")
+```
+
+![Predictions against reality for the three-category model.](../output/figures/05-multiclass-confusion-matrix.png){width=65%}
+
+- **Overall.** The model put `r pct(peer$three_class_accuracy)` of test people in the right category, against `r pct(peer$three_class_baseline)` for always guessing the most common one. A three-way problem is harder than a two-way one, so a lower accuracy than the original model is expected.
+- **A fair comparison with the original.** Merging Normal and Elevated back into "not High", the three-category model is right for `r pct(peer$collapsed_to_binary)` of people, against `r pct(peer$original_binary_model)` for the original model. The accuracy is essentially the same, so splitting the outcome gave more detail without making the High-versus-not-High answer worse.
+- **By category.** The model found `r pct(rec("Normal"))` of Normal people, `r pct(rec("Elevated"))` of Elevated people and `r pct(rec("High"))` of High people.
+- **Elevated was never predicted.** The model did not place a single test person in the Elevated category. Age and BMI do raise the odds of being Elevated rather than Normal (odds ratio `r round(get_m("Elevated", "RIDAGEYR")$estimate, 2)` per year of age and `r round(get_m("Elevated", "BMXBMI")$estimate, 2)` per BMI point), but never by enough to make Elevated the single most likely category for anyone. A likely reason is that Elevated is the smallest group (`r n_cat("Elevated")` people) and sits between the other two. The factors in this dataset cannot separate it from its neighbours.
+
+```{r peer-or}
+knitr::kable(mor[mor$term %in% c("RIDAGEYR", "BMXBMI"), ],
+             col.names = c("Compared with Normal", "Factor", "Odds ratio", "Lower 95%", "Upper 95%", "p-value"),
+             caption = "Age and BMI in the three-category model. The full table is in `output/multiclass_odds_ratios.csv`.")
+```
+
+**What about low blood pressure?** The reviewers also mentioned a "low" category. We counted how many people have an average systolic below 90 or an average diastolic below 60, the usual rule of thumb for low blood pressure.
+
+```{r peer-low}
+knitr::kable(lowbp, col.names = c("People in sample", "Below 90/60", "...of whom have a diastolic reading of 0"))
+```
+
+This group is not tiny: `r lowbp$people_low` people (`r pct(lowbp$people_low / lowbp$people_total)`) meet the rule. We nonetheless did **not** build a separate Low category in this round, for three reasons. First, a number alone does not make low blood pressure a medical problem; it matters when it causes symptoms, and we have no symptom or medication information, so many of these people may be perfectly healthy. Second, `r lowbp$low_with_a_zero_reading` of them are people with a diastolic reading of 0, a measurement problem we documented earlier. Third, a Low category would need a rule for people who are Low on one number and High on the other, and we have not tested that. We list it under Future Work.
+
 # Limitations
 
 Each limitation is tied to a specific choice made earlier.
@@ -429,6 +538,8 @@ Each limitation is tied to a specific choice made earlier.
 - **Missing income.** `r fmt(n_income_missing)` people (`r round(n_income_missing / n_final * 100, 1)`%) did not report income and were left out of the model. They may differ from those who did, so the income results describe people who reported income.
 - **People lost in the merge.** 40.2% of the people first interviewed are not in our sample, because we required all five tables. Those lost may differ from those kept.
 - **Zero diastolic readings.** 33 people have a diastolic reading of 0 mmHg. Treating those readings as missing would not have changed any label, but we cannot check them against a valid diastolic value.
+- **Overlapping predictors.** Age and physical activity are related (rank correlation -0.26), so their effects cannot be separated perfectly. Our checks found the overlap mild, with every variance inflation factor at or below 1.2, and removing either factor did not change the other's result. Activity is also self-reported and covers recreational activity only.
+- **Elevated blood pressure was not predicted.** In the three-category model, the Elevated group was never chosen, so the model cannot tell people with elevated pressure apart from their neighbours.
 - **One definition of high blood pressure.** We used 130/80. Under the older 140/90 guideline, fewer people would be labelled High and the results could change.
 - **Modest prediction.** The model is correct about two times in three, and misses roughly four in ten people who truly have high blood pressure. It must not be used to assess any individual's health.
 
@@ -441,6 +552,8 @@ These extensions were considered but left out because of the time available for 
 - **Medication.** Include blood pressure medication, to match the clinical definition of hypertension.
 - **More survey years.** Compare 2017–2018 with later NHANES cycles, with care: the 2017–March 2020 file overlaps with 2017–2018, so only independent cycles make a fair comparison.
 - **Other factors and methods.** Add diet, sleep and family history, test whether factors interact, and try other models.
+- **Low blood pressure as its own category.** About 13% of people have an average below 90/60, enough to model. First decide how to treat people who are Low on one number and High on the other, set aside the 33 people with a diastolic reading of 0, and ideally use symptom or medication data. Then test whether the model can recognise the group.
+- **Ordered outcome.** Fit an ordinal model that uses the order Normal < Elevated < High, test the assumption it relies on, and try adding more informative factors, since Elevated was never predicted here.
 
 # Conclusion
 
@@ -474,6 +587,11 @@ Using real, measured data from `r fmt(n_final)` U.S. adults, we found that **age
 | **Systolic pressure** | The top blood pressure number: pressure in the arteries when the heart beats. |
 | **Test set / training set** | The training set is the group of people used to build a model; the test set is a separate group, kept aside, used to check it on people it has never seen. |
 | **Unweighted** | Treating every survey respondent as equally important. Survey results are usually weighted to represent the whole population. |
+| **Collinearity** | When two factors carry overlapping information, so a model struggles to separate their effects. |
+| **Elevated blood pressure** | Systolic 120 to 129 with diastolic below 80. Above normal, but below the 130/80 line we call High. |
+| **Multinomial logistic regression** | A version of logistic regression for more than two outcome categories. |
+| **Sensitivity analysis** | Changing one choice in the analysis, such as which factors are included, to see whether the conclusions change. |
+| **Variance inflation factor (VIF)** | A number showing how much a factor overlaps with the others. 1 means none; about 5 or more is worth a closer look. |
 
 # Reproducing This Report
 
