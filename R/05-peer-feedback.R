@@ -370,4 +370,3 @@ write.csv(data.frame(
   collapsed_to_binary   = multi_as_binary_accuracy,
   original_binary_model = test_accuracy(m_full)
 ), "output/peer_feedback_summary.csv", row.names = FALSE)
-

@@ -33,7 +33,8 @@ We first evaluated a popular Kaggle hypertension dataset and found strong eviden
 | 2 | `R/02-merge-clean.R` | Merges on `SEQN`, keeps adults, audits missing values, duplicates, implausible readings and records lost at each merge; draws the data-quality figures |
 | 3 | `R/03-variables.R` | Average BP (readings 2–4), hypertension outcome (ACC/AHA 2017, 130/80 mmHg), income-to-poverty, race/ethnicity, age, smoking and activity groups |
 | 4 | `R/04-analysis.R` | Hypertension rates by group, correlation, logistic regression against the no-information baseline; draws the result figures and exports the results |
-| 5 | `reports/report.Rmd` | Final report: leading risk factors and the data's limitations |
+| 5 | `R/05-peer-feedback.R` | Peer-review follow-up: collinearity check and sensitivity analysis for age and activity, and a three-category (Normal / Elevated / High) model |
+| 6 | `reports/report.Rmd` | Final report: leading risk factors and the data's limitations |
 
 ## Run it
 
@@ -53,6 +54,7 @@ source("R/01-download.R")
 source("R/02-merge-clean.R")
 source("R/03-variables.R")
 source("R/04-analysis.R")
+source("R/05-peer-feedback.R")
 rmarkdown::render("reports/report.Rmd")
 ```
 
@@ -75,6 +77,7 @@ output/figures/   all figures (prefixed 02-, 03-, 04- by the script that made th
 - [`docs/data-quality-log.md`](docs/data-quality-log.md): what the data checks found (sample loss, missing values, duplicates, implausible values).
 - [`docs/decisions.md`](docs/decisions.md): every choice made when building the variables, and why.
 - [`docs/codebook/`](docs/codebook/): the CDC's own definition of every variable, saved for reference.
+- [`docs/action-report-4B.md`](docs/action-report-4B.md): how we addressed the peer feedback (Directive 4B).
 
 ## Data
 
