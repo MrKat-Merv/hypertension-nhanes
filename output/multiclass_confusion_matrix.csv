@@ -1,0 +1,10 @@
+"Predicted","Actual","Freq"
+"Normal","Normal",363
+"Elevated","Normal",0
+"High","Normal",188
+"Normal","Elevated",71
+"Elevated","Elevated",0
+"High","Elevated",138
+"Normal","High",127
+"Elevated","High",0
+"High","High",460

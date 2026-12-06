@@ -1,0 +1,29 @@
+"y.level","term","estimate","conf.low","conf.high","p.value"
+"Elevated","RIDAGEYR",1.041,1.034,1.048,6.92e-30
+"Elevated","BMXBMI",1.057,1.041,1.074,7.7e-12
+"Elevated","smoking_statusFormer",1.039,0.787,1.371,0.788
+"Elevated","smoking_statusCurrent",1.102,0.81,1.499,0.538
+"Elevated","activity_levelModerate",1.033,0.781,1.368,0.819
+"Elevated","activity_levelHigh",1.095,0.824,1.453,0.532
+"Elevated","race_ethnicityNon-Hispanic Asian",0.911,0.594,1.396,0.668
+"Elevated","race_ethnicityNon-Hispanic Black",1.077,0.74,1.566,0.7
+"Elevated","race_ethnicityNon-Hispanic White",0.729,0.516,1.03,0.073
+"Elevated","race_ethnicityOther Hispanic",0.72,0.446,1.162,0.178
+"Elevated","race_ethnicityOther/Multi-Racial",1.193,0.705,2.019,0.512
+"Elevated","income_group2-4x poverty line",1.125,0.83,1.524,0.448
+"Elevated","income_group4x+ poverty line",0.877,0.641,1.202,0.415
+"Elevated","income_groupBelow poverty line",0.98,0.705,1.363,0.905
+"High","RIDAGEYR",1.058,1.052,1.064,5.21e-88
+"High","BMXBMI",1.066,1.052,1.08,7.7e-22
+"High","smoking_statusFormer",0.968,0.776,1.208,0.773
+"High","smoking_statusCurrent",1.211,0.954,1.537,0.115
+"High","activity_levelModerate",1.106,0.891,1.373,0.363
+"High","activity_levelHigh",0.926,0.738,1.16,0.503
+"High","race_ethnicityNon-Hispanic Asian",1.488,1.061,2.085,0.0211
+"High","race_ethnicityNon-Hispanic Black",1.702,1.253,2.313,0.000664
+"High","race_ethnicityNon-Hispanic White",0.883,0.663,1.175,0.393
+"High","race_ethnicityOther Hispanic",0.97,0.664,1.418,0.876
+"High","race_ethnicityOther/Multi-Racial",1.261,0.81,1.965,0.305
+"High","income_group2-4x poverty line",0.987,0.779,1.251,0.915
+"High","income_group4x+ poverty line",0.706,0.554,0.901,0.00517
+"High","income_groupBelow poverty line",0.757,0.583,0.982,0.0358

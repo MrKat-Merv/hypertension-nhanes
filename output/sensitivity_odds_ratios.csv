@@ -1,0 +1,7 @@
+"model","term","estimate","conf.low","conf.high","p.value"
+"A: full model (original)","RIDAGEYR",1.045,1.04,1.05,2.54e-68
+"A: full model (original)","activity_levelModerate",1.102,0.91,1.333,0.32
+"A: full model (original)","activity_levelHigh",0.896,0.728,1.102,0.299
+"B: without activity","RIDAGEYR",1.046,1.041,1.051,5.31e-77
+"C: without age","activity_levelModerate",1.059,0.884,1.268,0.535
+"C: without age","activity_levelHigh",0.531,0.44,0.641,4.6e-11
